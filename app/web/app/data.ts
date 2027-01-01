@@ -41,7 +41,13 @@ export type Action = {
   name: string;
   kind: string;
 };
+export type Appearance = Pick<
+  Match,
+  "started" | "number" | "patch" | "side" | "opponent" | "seq"
+>;
+export type ChampionHistory = Item & { games: Appearance[] };
 export type Result = {
+  history: ChampionHistory[];
   label: string;
   games: number;
   exposures: number;
@@ -53,7 +59,19 @@ export type Result = {
   earlier: Match[];
   recent: string[];
 };
+export type ComparisonSnapshot = {
+  game: number;
+  lines: {
+    name: string;
+    turns: number;
+    bans: string;
+    open: number;
+    answers: string;
+    trigger: string;
+  }[];
+};
 export type Plan = {
+  comparison?: ComparisonSnapshot;
   id: string;
   title: string;
   note: string;

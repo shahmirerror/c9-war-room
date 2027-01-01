@@ -119,8 +119,13 @@ def scoped(db, s):
         db,
         f"""
       SELECT a.series,a.session,a.game,a.started,a.ended,a.number,a.patch,a.event,a.side,
-             a.name,a.champion,a.seq,r.opponent,r.trigger_seq,r.gap
+             a.name,a.champion,a.seq,other.opponent,r.trigger_seq,r.gap
       FROM (SELECT * FROM appearances WHERE {" AND ".join(filters)}) a
+      LEFT JOIN (
+          SELECT series,session,game,team,max(team_name) AS opponent
+          FROM appearances GROUP BY ALL
+      ) other ON other.series=a.series AND other.session=a.session
+        AND other.game=a.game AND other.team<>a.team
       LEFT JOIN responses r ON r.series=a.series AND r.session=a.session
         AND r.game=a.game AND r.player=a.player AND r.trigger_id=?
       WHERE a.ended < ? OR a.ended IS NULL
@@ -129,6 +134,35 @@ def scoped(db, s):
         [*params, s.trigger, s.cutoff],
     )
     return revision, population
+
+
+def champion_history(eligible):
+    """Count all final assignments, including drafts without the trigger."""
+    by_champion = {}
+    for game in eligible:  # scoped() returns most recent first
+        cid = game["champion"]
+        item = by_champion.setdefault(
+            cid,
+            {
+                "id": cid,
+                "name": game["name"],
+                "games": [],
+            },
+        )
+        item["games"].append(
+            {
+                key: game[key]
+                for key in ("started", "number", "patch", "side", "opponent", "seq")
+            }
+        )
+    return sorted(
+        by_champion.values(),
+        key=lambda c: (
+            -len(c["games"]),
+            -c["games"][0]["started"].timestamp(),
+            c["id"],
+        ),
+    )
 
 
 def summarize(population, ban):
@@ -178,6 +212,7 @@ def summarize(population, ban):
     )
     return {
         "games": len(eligible),
+        "history": champion_history(eligible),
         "unknown_end": len(population) - len(eligible),
         "exposures": len(exposed),
         "n": n,

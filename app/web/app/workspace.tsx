@@ -14,7 +14,7 @@ import {
   Trophy,
   Trash2,
 } from "lucide-react";
-import { api, Catalog, date, Result, Scope } from "./data";
+import { api, Catalog, date, Result, Scope, ComparisonSnapshot } from "./data";
 import {
   blank,
   Example,
@@ -25,11 +25,14 @@ import {
   sides,
   useBook,
 } from "./draft";
+import { ChampionPool, DraftWarnings } from "./pool";
+import { useCoachTags, type View } from "./scouting";
 import { Comparison } from "./compare";
 import { Modal, Portrait } from "./ui";
 
 type Props = {
-  visible: boolean;
+  prepare: (snapshot: ComparisonSnapshot) => void;
+  viewMode: View;
   catalog: Catalog;
   scope: Scope;
   result?: Result;
@@ -37,7 +40,7 @@ type Props = {
   player: string;
   trigger: string;
   patch: (change: Partial<Scope>) => void;
-  navigate: (board: boolean) => void;
+  navigate: (destination: View) => void;
 };
 
 function ReplayList({
@@ -96,7 +99,8 @@ function ReplayList({
 }
 
 export function DraftWorkspace({
-  visible,
+  prepare,
+  viewMode,
   catalog,
   scope,
   result,
@@ -106,6 +110,8 @@ export function DraftWorkspace({
   patch,
   navigate,
 }: Props) {
+  const coach = useCoachTags(scope);
+  const visible = viewMode === "draft";
   const { open, error, volatile, busy, update, activate, view, add, start } =
     useBook(scope.team, catalog.revision);
   const [query, search] = useState(""),
@@ -122,7 +128,7 @@ export function DraftWorkspace({
     away: team,
   };
   if (!open)
-    return !visible ? null : (
+    return viewMode === "tester" ? null : (
       <div className="panel pad">
         {error ? (
           <>
@@ -165,6 +171,27 @@ export function DraftWorkspace({
       lock.turn
     );
   }
+  if (viewMode === "pool")
+    return result ? (
+      <ChampionPool
+        key={scope.player}
+        {...{
+          catalog,
+          scope,
+          player,
+          team,
+          trigger,
+          result,
+          patch,
+          navigate,
+          locks,
+          reason,
+          coach,
+        }}
+        branch={branch.name}
+        game={index + 1}
+      />
+    ) : null;
   if (!visible) {
     if (!count && !index) return null;
     return (
@@ -187,7 +214,7 @@ export function DraftWorkspace({
             </>
           )}
         </span>
-        <button className="link" onClick={() => navigate(true)}>
+        <button className="link" onClick={() => navigate("draft")}>
           Return to draft <ArrowRight size={14} />
         </button>
       </div>
@@ -635,6 +662,11 @@ export function DraftWorkspace({
           <div className="scoutBody">
             {result ? (
               <>
+                <DraftWarnings
+                  {...{ scope, result, locks, trigger, player, names, coach }}
+                  game={index + 1}
+                  openPool={() => navigate("pool")}
+                />
                 <div className="row between">
                   <b>{result.n} later responses</b>
                   <small>{result.label}</small>
@@ -650,6 +682,9 @@ export function DraftWorkspace({
                     <Portrait name={a.name} />
                     <div>
                       <b>{a.name}</b>
+                      {coach.tags[a.id] && (
+                        <small>Coach · {coach.tags[a.id]}</small>
+                      )}
                       <small>
                         {locks[a.id] ? reason(locks[a.id]) : "Open"}
                       </small>
@@ -700,7 +735,7 @@ export function DraftWorkspace({
             ) : (
               <p>Waiting for match evidence…</p>
             )}
-            <button className="secondary" onClick={() => navigate(false)}>
+            <button className="secondary" onClick={() => navigate("tester")}>
               Inspect evidence <ArrowRight size={14} />
             </button>
           </div>
@@ -747,6 +782,10 @@ export function DraftWorkspace({
                 triggerId: scope.trigger,
                 player,
                 index,
+              }}
+              prepare={(snapshot) => {
+                show("");
+                prepare(snapshot);
               }}
               active={review}
             />

@@ -30,6 +30,14 @@ Open [the local app](http://127.0.0.1:3010) on the machine running the service. 
 
 This is a retrospective exercise. Neither team picked Vi in the held-out series. The data supports a question to discuss before drafting. It cannot establish intent, causal counter strength or a win probability.
 
+## Scout a champion pool
+
+1. Open [Champion pool](http://127.0.0.1:3010/#pool). Pick a team and player. The cutoff, patch, side, game number and excluded series apply to all final assignments, including games without the trigger. For the FlyQuest preset, Gryffinn played 15 distinct champions in 33 eligible games.
+2. Select Shen for its three appearances. Two were among the five later responses to an opposing Vi. Select **Test Shen ban vs Vi** to examine those responses. A proposal in the tester has no effect on the board until committed.
+3. Mark **Comfort** or **Avoid** in the table. To add an unobserved champion from the draft catalog, search under **All** and tag it. Coach tags persist locally per team and player, independently of filters. They never add observations, assign roles or block actions.
+4. Choose a patch under **By patch** to inspect its leaders. Ties share the same count. **Show all patches** restores the full patch range. The latest five picks list individual historical games.
+5. Open the draft and ban Shen. The player pool drops to 14 open champions, while three of four observed answers remain open. The warning distinguishes a ban, an unavailable trigger and an answer already picked by the opponent. No player assignment is inferred from the current draft.
+
 ## Try Fearless draft
 
 1. Open [Fearless draft](http://127.0.0.1:3010/#draft). Select BO3 or BO5, map side and first picker before the first ban. Each champion button commits one turn. Use **Undo** to step back.
@@ -37,6 +45,7 @@ This is a retrospective exercise. Neither team picked Vi in the held-out series.
 3. Finish 20 actions and choose a winner to advance. All ten picks become unavailable to both teams for the rest of the series. Bans clear each game. Select **Locked** for the team, game and turn. A clinching win ends the series.
 4. To skip data entry, choose **Load replay** for a validated Cloud9 series against the selected opponent before the cutoff. The FlyQuest preset has seven eligible series. Replays are read-only. Choose any game, then any filled slot to fork before that turn. Earlier actions and games carry over. Rebuild the remaining turns and results in the new branch.
 5. Select a home pick to test it as the trigger. **Inspect evidence** returns to the tester with the current scope. Its proposed ban is hypothetical until applied on a home ban turn. The board and comparison use committed actions only.
+6. Choose **Compare → Prepare brief** to capture the shared game, both branches’ bans, trigger status, player pool depth and open answers. Add an owner and preparation action, then save or print. **Saved plans** reopens the comparison as a fixed snapshot. Editing a branch does not rewrite saved decisions. Owner and notes are excluded from print by default.
 
 The [draft validator](app/api/draft.py) derives turn ownership and action type from the same order used by ingestion. It replays each branch on load and before committing changes. Branch logs autosave in this browser’s local storage by opponent and data revision. Clearing site storage removes them. Saved preparation notes are separate. The champion list is limited to observed GRID actions. The workspace does not infer player roles, patch-specific champion availability or win odds.
 
@@ -56,6 +65,7 @@ make test
 uv run --with playwright playwright install chromium
 uv run --with playwright python tests/browser_smoke.py
 uv run --with playwright python tests/board_browser.py
+uv run --with playwright python tests/pool_browser.py
 ```
 
 The local integration tests require the pinned GRID database. Without that database the synthetic tests run and snapshot regressions are skipped. API documentation is available at [local /docs](http://127.0.0.1:3010/docs).

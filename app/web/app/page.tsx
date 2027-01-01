@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import {
   ArrowRight,
   GitBranch,
+  Layers3,
   Ban,
   Bookmark,
   BookmarkPlus,
@@ -29,6 +30,7 @@ import {
   api,
   art,
   Catalog,
+  ComparisonSnapshot,
   date,
   Match,
   Plan,
@@ -40,12 +42,13 @@ import {
 } from "./data";
 import { Modal, Picker, Portrait, Timeline } from "./ui";
 
+import type { View } from "./scouting";
 import { DraftWorkspace } from "./workspace";
 
 const storageError =
   "Local storage is unavailable. Print a copy before closing.";
 function initialScope(c: Catalog): Scope {
-  if (location.hash === "#draft") {
+  if (location.hash === "#draft" || location.hash === "#pool") {
     try {
       const saved: Scope = JSON.parse(
         sessionStorage.getItem("draft-scope") || "null",
@@ -75,19 +78,29 @@ function Logo() {
   );
 }
 export default function Home() {
-  const [draft, setDraft] = useState(false);
+  const [view, setView] = useState<View>("tester");
+  const draft = view === "draft",
+    pool = view === "pool";
   useEffect(() => {
-    const sync = () => setDraft(location.hash === "#draft");
+    const sync = () =>
+      setView(
+        location.hash === "#draft"
+          ? "draft"
+          : location.hash === "#pool"
+            ? "pool"
+            : "tester",
+      );
     sync();
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, []);
-  function navigate(board: boolean) {
+  function navigate(destination: View) {
     show("");
-    location.hash = board ? "draft" : "tester";
-    setDraft(board);
+    location.hash = destination;
+    setView(destination);
     window.scrollTo(0, 0);
   }
+  const [comparison, attach] = useState<ComparisonSnapshot>();
   const [printNotes, includeNotes] = useState(false);
   const [catalog, setCatalog] = useState<Catalog>(),
     [scope, setScope] = useState<Scope>(),
@@ -117,13 +130,13 @@ export default function Home() {
       .catch(() => storageFail(storageError));
   }, []);
   useEffect(() => {
-    if (!scope || !draft) return;
+    if (!scope || view === "tester") return;
     try {
       sessionStorage.setItem("draft-scope", JSON.stringify(scope));
     } catch {
       /* The board can still run in memory. */
     }
-  }, [draft, scope]);
+  }, [view, scope]);
   useEffect(() => {
     if (!scope) return;
     const ctrl = new AbortController();
@@ -170,6 +183,7 @@ export default function Home() {
   function patch(change: Partial<Scope>) {
     if (Object.keys(change).some((k) => k !== "banned")) {
       selectPlan(undefined);
+      attach(undefined);
       write("");
       assign("");
       rename("");
@@ -194,9 +208,10 @@ export default function Home() {
       notify("Saved data revision differs. Rebuild the original snapshot.");
       return;
     }
-    navigate(false);
+    navigate("tester");
     patch(p.scope);
     selectPlan(p);
+    attach(p.comparison);
     write(p.note);
     assign(p.owner);
     rename(p.title);
@@ -210,6 +225,7 @@ export default function Home() {
       note,
       owner,
       scope: s,
+      comparison,
     };
     try {
       setSaved(await plans(p));
@@ -219,6 +235,20 @@ export default function Home() {
     } catch {
       storageFail(storageError);
     }
+  }
+  function prepare(snapshot: ComparisonSnapshot) {
+    selectPlan(undefined);
+    attach(snapshot);
+    includeNotes(false);
+    assign("");
+    write("");
+    rename(
+      (team + " · " + player + " vs " + trigger + " · G" + snapshot.game).slice(
+        0,
+        70,
+      ),
+    );
+    show("save");
   }
   function openSave() {
     includeNotes(false);
@@ -237,15 +267,22 @@ export default function Home() {
           </div>
           <nav>
             <button
-              className={draft ? "" : "active"}
-              onClick={() => navigate(false)}
+              className={view === "tester" ? "active" : ""}
+              onClick={() => navigate("tester")}
             >
               <Crosshair size={17} />
               Stress tester
             </button>
             <button
+              className={pool ? "active" : ""}
+              onClick={() => navigate("pool")}
+            >
+              <Layers3 size={17} />
+              Champion pool
+            </button>
+            <button
               className={draft ? "active" : ""}
-              onClick={() => navigate(true)}
+              onClick={() => navigate("draft")}
             >
               <GitBranch size={17} />
               Fearless draft
@@ -270,10 +307,18 @@ export default function Home() {
       </header>
       <main className="container">
         <section className="heading row between">
-          {draft ? (
+          {pool ? (
+            <>
+              <h1>Champion Pool</h1>
+              <button className="secondary" onClick={() => navigate("draft")}>
+                <GitBranch size={15} />
+                Open draft <ArrowRight size={14} />
+              </button>
+            </>
+          ) : draft ? (
             <>
               <h1>Fearless Draft</h1>
-              <button className="secondary" onClick={() => navigate(false)}>
+              <button className="secondary" onClick={() => navigate("tester")}>
                 <Crosshair size={16} />
                 Stress tester <ArrowRight size={15} />
               </button>
@@ -316,13 +361,26 @@ export default function Home() {
             value={s.player}
             onSelect={(player) => patch({ player, banned: null })}
           />
-          <Picker
-            label="Trigger pick"
-            kind="champion"
-            items={c.champions}
-            value={s.trigger}
-            onSelect={(trigger) => patch({ trigger, banned: null })}
-          />
+          {pool ? (
+            <button
+              className="selectButton poolPatch"
+              onClick={() => show("filters")}
+            >
+              <span className="label">Patch</span>
+              <span className="choice">
+                {s.patch || "All patches"}
+                <ChevronDown size={15} />
+              </span>
+            </button>
+          ) : (
+            <Picker
+              label="Trigger pick"
+              kind="champion"
+              items={c.champions}
+              value={s.trigger}
+              onSelect={(trigger) => patch({ trigger, banned: null })}
+            />
+          )}
           <button className="selectButton" onClick={() => show("filters")}>
             <span className="label">Cutoff · UTC</span>
             <span className="choice">
@@ -368,7 +426,8 @@ export default function Home() {
         )}
         <DraftWorkspace
           key={s.team}
-          visible={draft}
+          prepare={prepare}
+          viewMode={view}
           catalog={c}
           scope={s}
           result={r}
@@ -383,8 +442,19 @@ export default function Home() {
             Reviewing earlier drafts…
           </div>
         )}
-        {!draft && r && (
+        {view === "tester" && r && (
           <>
+            {comparison && (
+              <div className="panel dock">
+                <span>
+                  Brief comparison · G{comparison.game} ·{" "}
+                  {comparison.lines.map((l) => l.name).join(" vs ")}
+                </span>
+                <button className="link" onClick={openSave}>
+                  Review brief <ArrowRight size={14} />
+                </button>
+              </div>
+            )}
             <div className="grid">
               <section className="panel analysis">
                 <div
@@ -503,7 +573,10 @@ export default function Home() {
                           Undo
                         </button>
                       </div>
-                      <button className="link" onClick={() => navigate(true)}>
+                      <button
+                        className="link"
+                        onClick={() => navigate("draft")}
+                      >
                         Try in Fearless draft <ArrowRight size={14} />
                       </button>
                       <p>
@@ -716,6 +789,12 @@ export default function Home() {
             sample warning. Counts describe past drafts. Testing a ban keeps
             those counts intact.
           </p>
+          <h4>Champion pool</h4>
+          <p>
+            Every eligible game counts once, including games without the
+            trigger. Comfort and Avoid are your own scouting tags. They never
+            change historical counts or draft legality.
+          </p>
           <h4>Fearless draft</h4>
           <p>
             Choose the map side and first pick before the opening ban. Both
@@ -747,6 +826,21 @@ export default function Home() {
               {team} · {player} vs {trigger} · {r.n} responses ·{" "}
               {ban ? "Test ban on " + ban : "No proposed ban"}
             </p>
+            {comparison && (
+              <>
+                <Brief snapshot={comparison} result={r} trigger={trigger} />
+                <p>
+                  These snapshots stay fixed as drafts change.{" "}
+                  <button
+                    type="button"
+                    className="link"
+                    onClick={() => attach(undefined)}
+                  >
+                    Detach comparison
+                  </button>
+                </p>
+              </>
+            )}
             <label>
               Plan name
               <input
@@ -864,7 +958,17 @@ export default function Home() {
           <p>
             {r.pool.map((x) => x.name + " " + x.count + "/" + r.n).join(" · ")}
           </p>
-          <h3>Proposed ban · {ban || "None"}</h3>
+          <h3>Tester proposal · {ban || "None"}</h3>
+          <p>
+            Player pool · {r.history.length} champions.{" "}
+            {r.history
+              .slice(0, 4)
+              .map((c) => c.name + " (" + c.games.length + "/" + r.games + ")")
+              .join(" · ")}
+          </p>
+          {comparison && (
+            <Brief snapshot={comparison} result={r} trigger={trigger} />
+          )}
           {printNotes && (
             <>
               <p>Owner · {owner || "Unassigned"}</p>
@@ -872,7 +976,7 @@ export default function Home() {
             </>
           )}
           <h3>Recent evidence</h3>
-          {r.matches.slice(0, 5).map((m) => (
+          {r.matches.slice(0, comparison ? 3 : 5).map((m) => (
             <p key={m.key.join("/")}>
               {date(m.started, true)} · {m.opponent} · Game {m.number} ·{" "}
               {m.name} · #{m.trigger_seq} → #{m.seq}
@@ -917,5 +1021,34 @@ function MatchRow({
       </span>
       <ChevronRight size={16} />
     </button>
+  );
+}
+
+function Brief({
+  snapshot,
+  result,
+  trigger,
+}: {
+  snapshot: ComparisonSnapshot;
+  result: Result;
+  trigger: string;
+}) {
+  return (
+    <div className="briefSnapshot">
+      <h4>Game {snapshot.game} · Draft comparison</h4>
+      {snapshot.lines.map((line) => (
+        <section key={line.name}>
+          <strong>
+            {line.name} · {line.turns}/20 turns
+          </strong>
+          <div>Bans · {line.bans}</div>
+          <div>
+            {trigger} · {line.trigger} · {line.open}/{result.history.length}{" "}
+            player champions open
+          </div>
+          <div>Open answers · {line.answers}</div>
+        </section>
+      ))}
+    </div>
   );
 }

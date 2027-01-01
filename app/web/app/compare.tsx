@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, Result } from "./data";
+import { api, Result, ComparisonSnapshot } from "./data";
 import { Branch, Reviewed, Side } from "./draft";
 import { Portrait } from "./ui";
 
@@ -13,7 +13,9 @@ export function Comparison({
   result,
   triggerId,
   player,
+  prepare,
 }: {
+  prepare: (snapshot: ComparisonSnapshot) => void;
   branches: Branch[];
   current: number;
   active: Reviewed;
@@ -52,6 +54,36 @@ export function Comparison({
   const columns = [other, active];
   const common = other && Math.min(other.states.length, active.states.length);
   const g = Math.min(game, (common || 1) - 1);
+  function snapshot(): ComparisonSnapshot {
+    if (!other || !result) throw Error("Comparison is still loading.");
+    return {
+      game: g + 1,
+      lines: [other, active].map((c, i) => {
+        const { locks, turns } = c.states[g];
+        const { actions } = c.series.games[g];
+        const lock = locks[triggerId];
+        const bans = actions.flatMap((id, j) =>
+          turns[j].kind === "ban"
+            ? [teams[turns[j].actor] + " " + names[id]]
+            : [],
+        );
+        return {
+          name: branches[i ? current : reference].name,
+          turns: actions.length,
+          bans: bans.join(" · ") || "None",
+          open: result.history.filter((x) => !locks[x.id]).length,
+          answers:
+            result.pool
+              .filter((x) => !locks[x.id])
+              .map((x) => x.name)
+              .join(", ") || "None observed",
+          trigger: lock
+            ? "G" + lock.game + " " + teams[lock.actor] + " " + lock.kind
+            : "open",
+        };
+      }),
+    };
+  }
   const actions = columns.map((c) => c?.series.games[g].actions || []);
   return (
     <>
@@ -132,6 +164,12 @@ export function Comparison({
                         lock.kind
                       : "open"}
                   </b>
+                  {result && (
+                    <small>
+                      {result.history.filter((x) => !state.locks[x.id]).length}/
+                      {result.history.length} player champions open
+                    </small>
+                  )}
                   <b>Open answers · {open?.length ?? "…"}</b>
                   <div>
                     {!open
@@ -151,6 +189,14 @@ export function Comparison({
               );
             })}
           </div>
+          <button
+            type="button"
+            className="primary briefButton"
+            disabled={!result}
+            onClick={() => prepare(snapshot())}
+          >
+            Prepare brief
+          </button>
           <div className="row between diffHead">
             <h3>{all ? "Draft order" : "Changed turns"}</h3>
             <button className="link" onClick={() => toggle(!all)}>

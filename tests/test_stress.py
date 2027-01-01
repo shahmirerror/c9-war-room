@@ -99,3 +99,64 @@ def test_flyquest():
         client.post("/api/stress", json=dict(body, revision="stale")).status_code == 409
     )
     assert client.post("/api/stress", json=dict(body, team="999999")).status_code == 422
+
+
+def test_pool_independent_of_trigger_position_and_ban():
+    earlier = dict(example(1), gap=-1)
+    missing = dict(example(2), gap=None, trigger_seq=None, champion="b", name="Beta")
+    unknown = dict(example(3), ended=None)
+    games = [unknown, missing, earlier, example(0)]
+    result = summarize(games, "a")
+    assert result["games"] == 3 and result["n"] == 1
+    assert [(row["name"], len(row["games"])) for row in result["history"]] == [
+        ("Alpha", 2),
+        ("Beta", 1),
+    ]
+    assert result["history"][0]["games"][0]["started"] == earlier["started"]
+    assert result["history"] == summarize(games, None)["history"]
+    assert not summarize([unknown], None)["history"]
+
+
+@pytest.mark.skipif(not DB.is_file(), reason="Requires local GRID build")
+def test_flyquest_player_history():
+    client = TestClient(app)
+    catalog = client.get("/api/catalog").json()
+    ids = {c["name"]: c["id"] for c in catalog["champions"]}
+    scope = {
+        "team": "340",
+        "player": "23645",
+        "trigger": ids["Vi"],
+        "cutoff": "2026-05-23T20:00:00Z",
+        "excluded_series": "2953533",
+    }
+
+    def history(**changes):
+        response = client.post("/api/stress", json={**scope, **changes})
+        assert response.status_code == 200
+        data = response.json()
+        assert sum(len(row["games"]) for row in data["history"]) == data["games"]
+        return data["history"]
+
+    rows = history()
+    assert rows == history(trigger=ids["Varus"], banned=ids["Shen"])
+    assert len(rows) == 15
+    assert [(r["name"], len(r["games"])) for r in rows[:4]] == [
+        ("Ambessa", 4),
+        ("Pantheon", 4),
+        ("Jarvan IV", 3),
+        ("Shen", 3),
+    ]
+    assert all(
+        g["opponent"] and g["opponent"] != "FlyQuest" for c in rows for g in c["games"]
+    )
+    assert [r["name"] for r in history(patch="16.10")] == [
+        "Nasus",
+        "Jarvan IV",
+        "Ambessa",
+    ]
+    assert all(
+        g["side"] == "red" and g["number"] == 1
+        for c in history(side="red", game=1)
+        for g in c["games"]
+    )
+    assert history(cutoff="2000-01-01T00:00:00Z") == []
