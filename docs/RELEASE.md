@@ -6,7 +6,14 @@
 
 **Category 2 · League of Legends · Macro Scouting & Draft Management System**
 
-**Pitch**<br>
+**Project name** · C9 War Room
+
+**Elevator pitch**<br>
+One ban left. What stays open? C9 War Room uses GRID match data to help League of Legends coaches test bans, compare Fearless drafts, and decide what to rehearse.
+
+**Thumbnail** · [Original AI-generated artwork](https://github.com/shahmirerror/c9-war-room/blob/main/assets/devpost.png) · 1536 × 1024. The artwork uses a chess knight and a blocked draft path. No match data or game art was used.
+
+**Opening for the description**<br>
 A coach has one ban left. An opponent has shown an unusual answer to the planned opening pick. Is it worth giving another champion back? War Room makes the cost of that trade visible.
 
 **What we built**<br>

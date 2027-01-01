@@ -27,6 +27,7 @@ FILES = [
     "app/web/tsconfig.json",
     "tools/package_release.py",
     "tools/baseline.py",
+    "tools/score_study.py",
 ]
 PATTERNS = [
     "pipeline/*.py",

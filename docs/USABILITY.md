@@ -84,3 +84,28 @@ App vs sheet evidence / save / total medians ___ · Correct pairs ___ · Median 
 Counting errors ___ · Timeouts ___ · Assistance ___ · Critical interpretation errors ___<br>
 Observed behavior → change → owner → retest outcome ___<br>
 Release decision and remaining uncertainty ___
+
+## Score the observer exports locally
+
+Use the [scorer](../tools/score_study.py) from the repository with Python 3.12. The original RC1 ZIP predates this tool. Keep all exports in a private folder outside the repository. Score only the exports from one study on one build.
+
+```sh
+python tools/score_study.py /private/path/war-room-trials*.csv
+```
+
+The report omits notes and identifiers. It excludes the pilot and counts each participant and task once across cumulative exports. Check conflicting scores against the original records. The observer determines the 120-second cutoff before rounding. Count errors remain visible even after self-correction. Check final accuracy separately. The paired estimate includes only participants correct and unassisted on both methods. Review all critical incidents and incomplete sessions manually before any release decision. Small groups and case splits can identify individuals, so keep this detailed report private.
+
+## Automated rehearsal of RC1
+
+The script [study_browser.py](../tests/study_browser.py) ran against a clean extraction of the release ZIP. It used headless Chromium 156.0.8078.79 and a fresh profile for each of 20 runs. Both cases passed the exposure, exclusion, turn order, proposed ban, reopened plan and print privacy checks. The observer page also exported five scripted tasks successfully to a temporary CSV for the scorer. No participant scores came from these checks.
+
+| Viewport | Case | Runs | Evidence (ms) | Save (ms) | Total (ms) |
+|---|---|---:|---:|---:|---:|
+| 1366 × 900 | Harbor | 5 | 729 | 741 | 1549 |
+| 1366 × 900 | Summit | 5 | 987 | 747 | 1633 |
+| 390 × 900 | Harbor | 5 | 447 | 477 | 932 |
+| 390 × 900 | Summit | 5 | 936 | 548 | 1631 |
+
+These medians describe browser automation only. Evidence covers scripted checks from the loaded matchup through opening every excluded timeline. Saving includes closing the timeline, testing a ban, filling the form automatically and waiting for confirmation. Reload, reopen and print checks run afterward. Each column has its own median. Do not use these measurements to judge the human target or claim time savings.
+
+To repeat, start the extracted practice server, install Playwright for Python and Chromium on the test machine, then run `python tests/study_browser.py` from the repository. Override `PRACTICE_URL` only for a local synthetic instance.
