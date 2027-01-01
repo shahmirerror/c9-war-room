@@ -30,6 +30,16 @@ Open [the local app](http://127.0.0.1:3010) on the machine running the service. 
 
 This is a retrospective exercise. Neither team picked Vi in the held-out series. The data supports a question to discuss before drafting. It cannot establish intent, causal counter strength or a win probability.
 
+## Try Fearless draft
+
+1. Open [Fearless draft](http://127.0.0.1:3010/#draft). Select BO3 or BO5, map side and first picker before the first ban. Each champion button commits one turn. Use **Undo** to step back.
+2. With FlyQuest, Gryffinn and Vi selected, ban Varus first. Select the filled Varus slot, name the branch and choose **Create branch**. Ban Shen instead. **Compare** shows Varus open in the new branch and Shen open in the original. Both use the same five historical responses. Filters above the board scope the evidence. They do not set the draft order.
+3. Finish 20 actions and choose a winner to advance. All ten picks become unavailable to both teams for the rest of the series. Bans clear each game. Select **Locked** for the team, game and turn. A clinching win ends the series.
+4. To skip data entry, choose **Load replay** for a validated Cloud9 series against the selected opponent before the cutoff. The FlyQuest preset has seven eligible series. Replays are read-only. Choose any game, then any filled slot to fork before that turn. Earlier actions and games carry over. Rebuild the remaining turns and results in the new branch.
+5. Select a home pick to test it as the trigger. **Inspect evidence** returns to the tester with the current scope. Its proposed ban is hypothetical until applied on a home ban turn. The board and comparison use committed actions only.
+
+The [draft validator](app/api/draft.py) derives turn ownership and action type from the same order used by ingestion. It replays each branch on load and before committing changes. Branch logs autosave in this browser’s local storage by opponent and data revision. Clearing site storage removes them. Saved preparation notes are separate. The champion list is limited to observed GRID actions. The workspace does not infer player roles, patch-specific champion availability or win odds.
+
 ## How the index works
 
 - [Ingestion](pipeline/build.py) reads the starter CSV index and streams compact JSONL through Zstandard. It retains the last full game state per feed session, reconciles player assignments by ID, validates order and replaces the local database only after checks pass.
@@ -45,13 +55,14 @@ make test
 # Optional browser checks, with the local server running
 uv run --with playwright playwright install chromium
 uv run --with playwright python tests/browser_smoke.py
+uv run --with playwright python tests/board_browser.py
 ```
 
-The local integration test requires the pinned GRID database. Without that database the synthetic tests run and the FlyQuest regression is skipped. API documentation is available at [local /docs](http://127.0.0.1:3010/docs).
+The local integration tests require the pinned GRID database. Without that database the synthetic tests run and snapshot regressions are skipped. API documentation is available at [local /docs](http://127.0.0.1:3010/docs).
 
 ## Scope and handling
 
-This first milestone supports one hypothetical ban. Multi-game Fearless edits, full plan branching and coach usability testing remain in [GitHub Issues](https://github.com/shahmirerror/c9-war-room/issues).
+Follow remaining work in [GitHub Issues](https://github.com/shahmirerror/c9-war-room/issues).
 
 Keep the service on loopback. It is an unauthenticated desktop companion. Do not deploy the data API publicly, commit feeds, upload caches or publish reconstructable match extracts. Use data only during the authorized hackathon period and in line with the license. No cloud account or paid AI API is needed to use the app.
 

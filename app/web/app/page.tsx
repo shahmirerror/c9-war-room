@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import {
   ArrowRight,
+  GitBranch,
   Ban,
   Bookmark,
   BookmarkPlus,
@@ -39,8 +40,31 @@ import {
 } from "./data";
 import { Modal, Picker, Portrait, Timeline } from "./ui";
 
+import { DraftWorkspace } from "./workspace";
+
 const storageError =
   "Local storage is unavailable. Print a copy before closing.";
+function initialScope(c: Catalog): Scope {
+  if (location.hash === "#draft") {
+    try {
+      const saved: Scope = JSON.parse(
+        sessionStorage.getItem("draft-scope") || "null",
+      );
+      if (
+        saved?.revision === c.revision &&
+        c.teams.some((t) => t.id === saved.team) &&
+        c.players.some((p) => p.id === saved.player && p.team === saved.team) &&
+        c.champions.some((x) => x.id === saved.trigger) &&
+        typeof saved.cutoff === "string" &&
+        !isNaN(Date.parse(saved.cutoff))
+      )
+        return saved;
+    } catch {
+      /* Use the FlyQuest preset if tab storage is unavailable. */
+    }
+  }
+  return preset(c);
+}
 function Logo() {
   return (
     <svg viewBox="0 0 46 40" className="logo" fill="currentColor" aria-hidden>
@@ -51,6 +75,19 @@ function Logo() {
   );
 }
 export default function Home() {
+  const [draft, setDraft] = useState(false);
+  useEffect(() => {
+    const sync = () => setDraft(location.hash === "#draft");
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+  function navigate(board: boolean) {
+    show("");
+    location.hash = board ? "draft" : "tester";
+    setDraft(board);
+    window.scrollTo(0, 0);
+  }
   const [printNotes, includeNotes] = useState(false);
   const [catalog, setCatalog] = useState<Catalog>(),
     [scope, setScope] = useState<Scope>(),
@@ -72,13 +109,21 @@ export default function Home() {
     api<Catalog>("catalog")
       .then((c) => {
         setCatalog(c);
-        setScope(preset(c));
+        setScope(initialScope(c));
       })
       .catch((e) => fail(e.message));
     plans()
       .then(setSaved)
       .catch(() => storageFail(storageError));
   }, []);
+  useEffect(() => {
+    if (!scope || !draft) return;
+    try {
+      sessionStorage.setItem("draft-scope", JSON.stringify(scope));
+    } catch {
+      /* The board can still run in memory. */
+    }
+  }, [draft, scope]);
   useEffect(() => {
     if (!scope) return;
     const ctrl = new AbortController();
@@ -149,6 +194,7 @@ export default function Home() {
       notify("Saved data revision differs. Rebuild the original snapshot.");
       return;
     }
+    navigate(false);
     patch(p.scope);
     selectPlan(p);
     write(p.note);
@@ -190,9 +236,19 @@ export default function Home() {
             </strong>
           </div>
           <nav>
-            <button className="active" onClick={() => show("")}>
+            <button
+              className={draft ? "" : "active"}
+              onClick={() => navigate(false)}
+            >
               <Crosshair size={17} />
               Stress tester
+            </button>
+            <button
+              className={draft ? "active" : ""}
+              onClick={() => navigate(true)}
+            >
+              <GitBranch size={17} />
+              Fearless draft
             </button>
             <button onClick={() => show("plans")}>
               <Bookmark size={17} />
@@ -214,17 +270,29 @@ export default function Home() {
       </header>
       <main className="container">
         <section className="heading row between">
-          <h1>Draft Stress Tester</h1>
-          <div className="row tools">
-            <button className="ghost" onClick={reset}>
-              <RotateCcw size={15} />
-              Reset<span className="desktop"> example</span>
-            </button>
-            <button className="primary" disabled={!r} onClick={openSave}>
-              <BookmarkPlus size={16} />
-              Save plan
-            </button>
-          </div>
+          {draft ? (
+            <>
+              <h1>Fearless Draft</h1>
+              <button className="secondary" onClick={() => navigate(false)}>
+                <Crosshair size={16} />
+                Stress tester <ArrowRight size={15} />
+              </button>
+            </>
+          ) : (
+            <>
+              <h1>Draft Stress Tester</h1>
+              <div className="row tools">
+                <button className="ghost" onClick={reset}>
+                  <RotateCcw size={15} />
+                  Reset<span className="desktop"> example</span>
+                </button>
+                <button className="primary" disabled={!r} onClick={openSave}>
+                  <BookmarkPlus size={16} />
+                  Save plan
+                </button>
+              </div>
+            </>
+          )}
         </section>
 
         <section className="inputs">
@@ -298,12 +366,24 @@ export default function Home() {
             </button>
           </section>
         )}
-        {!r && !error && (
+        <DraftWorkspace
+          key={s.team}
+          visible={draft}
+          catalog={c}
+          scope={s}
+          result={r}
+          team={team}
+          player={player}
+          trigger={trigger}
+          patch={patch}
+          navigate={navigate}
+        />
+        {!draft && !r && !error && (
           <div role="status" className="empty">
             Reviewing earlier drafts…
           </div>
         )}
-        {r && (
+        {!draft && r && (
           <>
             <div className="grid">
               <section className="panel analysis">
@@ -423,13 +503,18 @@ export default function Home() {
                           Undo
                         </button>
                       </div>
+                      <button className="link" onClick={() => navigate(true)}>
+                        Try in Fearless draft <ArrowRight size={14} />
+                      </button>
                       <p>
                         {r.pool
                           .filter((a) => !a.blocked)
                           .map((a) => a.name)
                           .join(", ") || "No other observed responses"}{" "}
-                        {r.pool.length > 1 ? "still available." : ""} Historical
-                        counts stay fixed.
+                        {r.pool.length > 1
+                          ? "still available in this single-ban test."
+                          : ""}{" "}
+                        Historical counts stay fixed.
                       </p>
                     </div>
                   ) : (
@@ -630,6 +715,13 @@ export default function Home() {
             One or two matches show examples only. Three to nine carry a limited
             sample warning. Counts describe past drafts. Testing a ban keeps
             those counts intact.
+          </p>
+          <h4>Fearless draft</h4>
+          <p>
+            Choose the map side and first pick before the opening ban. Both
+            teams lose access to earlier picks for the rest of the series. Bans
+            reset each game. Select a filled slot to fork before that turn.
+            Branches save separately from preparation notes on this browser.
           </p>
           <h4>Local GRID snapshot</h4>
           <p>

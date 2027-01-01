@@ -11,13 +11,20 @@ import {
 } from "lucide-react";
 import { Action, api, art, date, Item, Match, Scope } from "./data";
 
-export function Portrait({ name }: { name: string }) {
+export function Portrait({
+  name,
+  lazy = false,
+}: {
+  name: string;
+  lazy?: boolean;
+}) {
   return (
     <span className="portrait" aria-hidden>
       {name.slice(0, 2)}
       <img
         key={name}
         src={art(name)}
+        loading={lazy ? "lazy" : "eager"}
         alt=""
         onError={(e) => (e.currentTarget.hidden = true)}
       />

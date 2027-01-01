@@ -2,6 +2,7 @@ import "@fontsource-variable/inter";
 import "@fontsource/barlow-condensed/600.css";
 import "@fontsource/barlow-condensed/700.css";
 import "./style.css";
+import "./draft.css";
 export const metadata = {
   title: "C9 War Room · Draft Stress Tester",
   description:

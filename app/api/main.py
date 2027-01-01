@@ -10,6 +10,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
+from app.api.draft import Series, historical_series, replay
 from pipeline.art import ART
 from pipeline.build import DB
 
@@ -218,6 +219,64 @@ def evidence(s: Evidence):
             "SELECT seq, kind, team, team_name, name FROM actions WHERE series=? AND session=? AND game=? ORDER BY seq",
             s.key,
         )
+
+
+def draft_catalog(db, revision):
+    if revision != db.execute("SELECT revision FROM build").fetchone()[0]:
+        raise HTTPException(409, "Draft data changed. Reload the catalog.")
+    return {
+        r[0] for r in db.execute("SELECT DISTINCT champion FROM actions").fetchall()
+    }
+
+
+@app.post("/api/draft")
+def draft(series: Series):
+    with connect() as db:
+        champions = draft_catalog(db, series.revision)
+    try:
+        return replay(series, champions)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+SERIES_SQL = """
+SELECT series, number, format, blue, red, first_pick, winner, started,
+       list(champion ORDER BY seq) picks, list(team ORDER BY seq) actors,
+       list(kind ORDER BY seq) kinds, list(seq ORDER BY seq) steps
+FROM games JOIN actions USING(series,session,game)
+WHERE rejected IS NULL AND format IN ('best-of-3','best-of-5')
+"""
+
+
+@app.post("/api/replays")
+def replays(scope: Scope):
+    # Historical examples are independent of player and patch filters. Only
+    # completed C9 series before the scouting cutoff can seed a new branch.
+    home = "47351"
+    with connect() as db:
+        champions = draft_catalog(db, scope.revision)
+        rows = records(
+            db,
+            SERIES_SQL
+            + """
+          AND ((blue=? AND red=?) OR (red=? AND blue=?))
+          AND ended < ? AND series IS DISTINCT FROM ?
+          GROUP BY ALL ORDER BY series,number""",
+            [home, scope.team, home, scope.team, scope.cutoff, scope.excluded_series],
+        )
+    grouped = {}
+    for row in rows:
+        grouped.setdefault(row["series"], []).append(row)
+    examples = []
+    for key, games in grouped.items():
+        try:
+            reviewed = historical_series(games, home, scope.revision, champions)
+        except ValueError:
+            continue
+        examples.append(
+            {"id": key, "date": games[0]["started"], "series": reviewed["series"]}
+        )
+    return sorted(examples, key=lambda x: x["date"], reverse=True)
 
 
 if ART.exists():
