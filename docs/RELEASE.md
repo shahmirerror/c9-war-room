@@ -1,6 +1,6 @@
 # C9 War Room · Release candidate 1
 
-**Review status** · Prepared for local review. No entry or video has been published. The repository remains private. Human testing is pending. [Issue #5](https://github.com/shahmirerror/c9-war-room/issues/5) stays open through review.
+**Review status** · The [fictional practice site](https://c9-war-room.vercel.app/) and [narrated demo](https://c9-war-room.vercel.app/demo) are live on Vercel. Devpost submission and YouTube publication remain pending. The repository remains private. Human testing is pending. [Issue #5](https://github.com/shahmirerror/c9-war-room/issues/5) stays open through review.
 
 ## Draft Devpost copy
 
@@ -64,4 +64,8 @@ The packager includes source, locked dependencies' manifests, the static export,
 
 - Local Linux environment, Python 3.12.14, Node 24.22.3 and Chromium. The existing GRID build passed 22 tests, including both fictional scenarios. A separate clean rebuild without the proprietary index passed 18 tests and skipped the four licensed snapshot checks. Ruff, TypeScript and the production export passed. A Starlette TestClient deprecation warning remains.
 - Desktop and mobile browser automation covered the tester, draft, pool and synthetic paths. In one automated practice run after five warmups, 50 alternating team selections had a median of 145 ms and a 95th percentile of 265 ms from selection to rendered results in this environment. See [the check](../tests/practice_browser.py). These are render times with synthetic inputs, not task times or human outcomes.
-- The 95-second recording is an edited, captioned capture of the actual local practice interface using scripted interactions. No third-party footage, match feeds, player portraits, music or participant sessions are included. Review before publishing. The demonstration is separate from the source package.
+- The 95-second RC1 recording is an edited, captioned capture of the actual local practice interface using scripted interactions. No third-party footage, match feeds, player portraits, music or participant sessions are included. Review before publishing. The demonstration is separate from the source package.
+
+## Narrated website demo
+
+The public cut uses the same 95 seconds of synthetic practice footage. It adds AI-generated English narration, matching on-screen captions, a gold pointer halo, click pulses and a chapter progress bar. The original silent RC1 recording is unchanged. Keep the version of the video named in the [public build instructions](../README.md#public-practice-site) with the deployment artifacts. The public site uses a separate static export with fictional scrims and no GRID service.

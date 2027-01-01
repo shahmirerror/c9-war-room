@@ -18,7 +18,7 @@ from pipeline.practice import CASES, REVISION, scrims
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "app/web"
-VIDEO_SHA = "55d985a2740a9cadacdef4334b45c6da78de3f912f91d58467108b0622f72a3b"
+VIDEO_SHA = "8eb28080d631c27582913d8e8a6adbb707646849f07c52440024d0a6911cbcd3"
 
 
 def fixture():
@@ -77,7 +77,7 @@ def fixture():
 
 def build(target, video):
     if hashlib.sha256(video.read_bytes()).hexdigest() != VIDEO_SHA:
-        raise ValueError("Use the reviewed RC1 synthetic recording.")
+        raise ValueError("Use the reviewed narrated synthetic recording.")
     data = fixture()
     if len(data["games"]) != 32 or not data["catalog"]["practice"]:
         raise ValueError("Unexpected practice dataset.")

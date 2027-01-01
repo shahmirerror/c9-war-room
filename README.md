@@ -98,13 +98,13 @@ Independent hackathon project. League of Legends and game art belong to Riot Gam
 
 ## Public practice site
 
-The standalone build uses a browser implementation of the stress tester and Fearless rules. It reads 32 invented games from a generated fixture. The walkthrough is at `/demo` and the captioned recording is at `/demo.mp4`. Saved plans, branches and coaching tags stay in that browser on that origin.
+The standalone build uses a browser implementation of the stress tester and Fearless rules. It reads 32 invented games from a generated fixture. The [95-second walkthrough](https://c9-war-room.vercel.app/demo) has an English voice-over, open captions and a highlighted cursor. Saved plans, branches and coaching tags stay in that browser on that origin.
 
-Use Node 24 and the reviewed RC1 video. From a source checkout run the following commands with a fresh output directory.
+Use Node 24 and the reviewed [narrated practice video](https://c9-war-room.vercel.app/demo.mp4). From a source checkout run the following commands with a fresh output directory.
 
 ```sh
 WAR_ROOM_MODE=practice uv run --frozen python -m tools.check_demo
-WAR_ROOM_MODE=practice uv run --frozen python -m tools.build_demo ../public-practice ../C9-Release/War-Room-Demo.mp4
+WAR_ROOM_MODE=practice uv run --frozen python -m tools.build_demo ../public-practice ../C9-War-Room-Narrated.mp4
 python -m http.server 3015 --bind 127.0.0.1 --directory ../public-practice
 ```
 
