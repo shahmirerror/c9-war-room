@@ -95,3 +95,17 @@ Follow remaining work in [GitHub Issues](https://github.com/shahmirerror/c9-war-
 Keep the service on loopback. It is an unauthenticated desktop companion. Do not deploy the data API publicly, commit feeds, upload caches or publish reconstructable match extracts. Use data only during the authorized hackathon period and in line with the license. No cloud account or paid AI API is needed to use the app.
 
 Independent hackathon project. League of Legends and game art belong to Riot Games. This project is not endorsed by Riot Games or Cloud9.
+
+## Public practice site
+
+The standalone build uses a browser implementation of the stress tester and Fearless rules. It reads 32 invented games from a generated fixture. The walkthrough is at `/demo` and the captioned recording is at `/demo.mp4`. Saved plans, branches and coaching tags stay in that browser on that origin.
+
+Use Node 24 and the reviewed RC1 video. From a source checkout run the following commands with a fresh output directory.
+
+```sh
+WAR_ROOM_MODE=practice uv run --frozen python -m tools.check_demo
+WAR_ROOM_MODE=practice uv run --frozen python -m tools.build_demo ../public-practice ../C9-Release/War-Room-Demo.mp4
+python -m http.server 3015 --bind 127.0.0.1 --directory ../public-practice
+```
+
+The first check compares browser results with the Python practice API. Set `PRACTICE_URL=http://127.0.0.1:3015` when running the practice browser test against this export. Deploy only the new static directory to Vercel with the Other preset and no build command. Never deploy the source checkout, local API, data, study exports or art cache. The release ZIP continues to use the local Python service.

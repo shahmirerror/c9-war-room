@@ -102,7 +102,11 @@ export function preset(c: Catalog): Scope {
   };
 }
 export const art = (name: string, ext = "png") =>
-  "/art/" + name.toLowerCase().replace(/[^a-z0-9]/g, "") + "." + ext;
+  "/art/" +
+  name.toLowerCase().replace(/[^a-z0-9]/g, "") +
+  "." +
+  ext +
+  (process.env.NEXT_PUBLIC_PRACTICE_ONLY === "1" ? ".svg" : "");
 export function date(iso: string, year = false) {
   return new Date(iso).toLocaleDateString("en-US", {
     month: "short",
@@ -116,6 +120,10 @@ export async function api<T>(
   body?: unknown,
   signal?: AbortSignal,
 ): Promise<T> {
+  if (process.env.NEXT_PUBLIC_PRACTICE_ONLY === "1") {
+    const { practice } = await import("./practice");
+    return (await practice(path, body, signal)) as T;
+  }
   const r = await fetch("/api/" + path, {
     signal,
     ...(body

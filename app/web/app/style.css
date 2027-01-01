@@ -1203,3 +1203,15 @@ textarea {
 .practiceNote + .heading {
   margin-top: 18px;
 }
+.practiceNote:has(.watchDemo) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  align-items: center;
+  justify-content: center;
+}
+.watchDemo {
+  color: var(--cyan);
+  font-size: 14px;
+  text-underline-offset: 3px;
+}

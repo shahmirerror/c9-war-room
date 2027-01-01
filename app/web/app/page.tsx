@@ -312,6 +312,11 @@ export default function Home() {
         {c.practice && (
           <div className="practiceNote">
             Practice mode · Fictional teams and drafts
+            {process.env.NEXT_PUBLIC_PRACTICE_ONLY === "1" && (
+              <a className="watchDemo" href="/demo">
+                ▶ Watch demo · 1:35
+              </a>
+            )}
           </div>
         )}
         <section className="heading row between">
