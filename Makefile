@@ -13,6 +13,10 @@ art:
 run:
 	uv run --frozen uvicorn app.api.main:app --host 127.0.0.1 --port 3010
 test:
-	uv run --frozen ruff check pipeline app/api tests
+	uv run --frozen ruff check pipeline app/api tests launch.py tools
 	uv run --frozen python -m pytest -q
 	npm --prefix app/web run check
+
+.PHONY: practice
+practice:
+	WAR_ROOM_MODE=practice uv run --frozen --no-dev uvicorn app.api.main:app --host 127.0.0.1 --port 3011

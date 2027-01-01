@@ -2,17 +2,23 @@
 
 from collections import Counter
 from contextlib import contextmanager
+from os import environ
 from pathlib import Path
 from typing import Literal
 
 import duckdb
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from app.api.draft import Series, historical_series, replay
+from app.api.practice_art import emblem
 from pipeline.art import ART
 from pipeline.build import DB
+from pipeline.practice import HOME, practice_db
+
+PRACTICE = environ.get("WAR_ROOM_MODE") == "practice"
 
 app = FastAPI(title="C9 War Room")
 
@@ -37,6 +43,11 @@ class Evidence(Scope):
 
 @contextmanager
 def connect():
+    if PRACTICE:
+        with practice_db().cursor() as db:
+            db.execute("SET TimeZone='UTC'")
+            yield db
+        return
     if not DB.exists():
         raise HTTPException(
             503, "Run uv run python -m pipeline.build PATH_TO_GRID, then reload."
@@ -58,6 +69,7 @@ def catalog():
         build = records(db, "SELECT * FROM build")[0]
         return {
             **build,
+            "practice": PRACTICE,
             "teams": records(
                 db,
                 "SELECT team id, arg_max(team_name, started) AS name FROM appearances GROUP BY team ORDER BY name",
@@ -287,7 +299,7 @@ WHERE rejected IS NULL AND format IN ('best-of-3','best-of-5')
 def replays(scope: Scope):
     # Historical examples are independent of player and patch filters. Only
     # completed C9 series before the scouting cutoff can seed a new branch.
-    home = "47351"
+    home = HOME if PRACTICE else "47351"
     with connect() as db:
         champions = draft_catalog(db, scope.revision)
         rows = records(
@@ -314,7 +326,15 @@ def replays(scope: Scope):
     return sorted(examples, key=lambda x: x["date"], reverse=True)
 
 
-if ART.exists():
+if PRACTICE:
+    app.get("/art/{asset}")(emblem)
+
+    @app.get("/observer", include_in_schema=False)
+    def observer():
+        return FileResponse(
+            Path(__file__).resolve().parents[2] / "docs" / "SESSION-LOG.html"
+        )
+elif ART.exists():
     app.mount("/art", StaticFiles(directory=ART))
 web = Path(__file__).resolve().parents[1] / "web/out"
 if web.exists():

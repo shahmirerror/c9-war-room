@@ -428,8 +428,8 @@ export function ChampionPool({
       </div>
       <div className="foot row between">
         <span>
-          GRID · {games} eligible games · {result.unknown_end} missing end times
-          excluded
+          {catalog.practice ? "Practice" : "GRID"} · {games} eligible games ·{" "}
+          {result.unknown_end} missing end times excluded
         </span>
         <span>Before {scope.cutoff.slice(0, 16).replace("T", " ")} UTC</span>
       </div>
@@ -466,8 +466,8 @@ export function ChampionPool({
           ))}
           {!detail.games.length && (
             <p>
-              No GRID appearances in this scope. A coach tag adds this champion
-              to the list without changing the pool size.
+              No recorded appearances in this scope. A coach tag adds this
+              champion to the list without changing the pool size.
             </p>
           )}
           <p>

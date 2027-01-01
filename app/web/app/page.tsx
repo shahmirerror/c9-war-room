@@ -123,11 +123,11 @@ export default function Home() {
       .then((c) => {
         setCatalog(c);
         setScope(initialScope(c));
+        plans(c.practice)
+          .then(setSaved)
+          .catch(() => storageFail(storageError));
       })
       .catch((e) => fail(e.message));
-    plans()
-      .then(setSaved)
-      .catch(() => storageFail(storageError));
   }, []);
   useEffect(() => {
     if (!scope || view === "tester") return;
@@ -200,7 +200,9 @@ export default function Home() {
     write("");
     assign("");
     rename("");
-    notify("FlyQuest example restored");
+    notify(
+      c.practice ? "Practice example restored" : "FlyQuest example restored",
+    );
   }
   function load(p: Plan) {
     if (p.scope.revision !== c.revision) {
@@ -228,7 +230,7 @@ export default function Home() {
       comparison,
     };
     try {
-      setSaved(await plans(p));
+      setSaved(await plans(c.practice, p));
       selectPlan(p);
       show("");
       notify("Plan saved on this device");
@@ -262,7 +264,8 @@ export default function Home() {
           <div className="brand">
             <Logo />
             <strong>
-              C9 <span>WAR ROOM</span>
+              {!c.practice && "C9 "}
+              <span>WAR ROOM</span>
             </strong>
           </div>
           <nav>
@@ -294,7 +297,7 @@ export default function Home() {
           </nav>
           <button className="status" onClick={() => show("info")}>
             <i />
-            GRID connected
+            {c.practice ? "Synthetic data" : "GRID connected"}
           </button>
           <button
             className="iconBtn help"
@@ -306,6 +309,11 @@ export default function Home() {
         </div>
       </header>
       <main className="container">
+        {c.practice && (
+          <div className="practiceNote">
+            Practice mode · Fictional teams and drafts
+          </div>
+        )}
         <section className="heading row between">
           {pool ? (
             <>
@@ -344,12 +352,21 @@ export default function Home() {
           <Picker
             label="Opponent"
             kind="team"
-            items={c.teams}
+            items={c.teams.filter((t) => !c.practice || t.id !== "studio")}
             value={s.team}
             onSelect={(team) =>
               patch({
                 team,
-                player: c.players.find((x) => x.team === team)!.id,
+                player: c.practice
+                  ? team === "harbor"
+                    ? "harbor-Piper"
+                    : "summit-Vale"
+                  : c.players.find((x) => x.team === team)!.id,
+                trigger: c.practice
+                  ? team === "harbor"
+                    ? "anchor"
+                    : "ember"
+                  : s.trigger,
                 banned: null,
               })
             }
@@ -692,7 +709,8 @@ export default function Home() {
             <div className="foot row between">
               <span>
                 <Database size={13} />
-                GRID · {c.games.toLocaleString("en-US")} standard drafts ·{" "}
+                {c.practice ? "Synthetic" : "GRID"} ·{" "}
+                {c.games.toLocaleString("en-US")} standard drafts ·{" "}
                 {c.revision.slice(0, 8)}
               </span>
               <span>
@@ -703,8 +721,9 @@ export default function Home() {
           </>
         )}
         <footer>
-          Independent hackathon project. League of Legends and champion artwork
-          belong to Riot Games. No endorsement by Riot Games or Cloud9.
+          {c.practice
+            ? "Synthetic practice only. No professional match data."
+            : "Independent hackathon project. League of Legends and champion artwork belong to Riot Games. No endorsement by Riot Games or Cloud9."}
         </footer>
       </main>
       {modal === "filters" && (
@@ -716,7 +735,8 @@ export default function Home() {
               const cutoff = v.get("before") + ":00Z";
               patch({
                 cutoff,
-                excluded_series: cutoff === PRESET ? "2953533" : null,
+                excluded_series:
+                  !c.practice && cutoff === PRESET ? "2953533" : null,
                 patch: String(v.get("patch")) || null,
                 game: Number(v.get("game")) || null,
                 side: String(v.get("side")) || null,
@@ -802,16 +822,20 @@ export default function Home() {
             reset each game. Select a filled slot to fork before that turn.
             Branches save separately from preparation notes on this browser.
           </p>
-          <h4>Local GRID snapshot</h4>
+          <h4>{c.practice ? "Synthetic practice" : "Local GRID snapshot"}</h4>
           <p>
             {c.games} standard drafts · through {date(c.last, true)} · revision{" "}
             {c.revision.slice(0, 8)}. Games without a known end are excluded (
             {r?.unknown_end || 0} in scope).
           </p>
-          <p>
-            The FlyQuest example excludes the May 23 series. Vi is hypothetical.
-            Neither team picked Vi in those five games.
-          </p>
+          {c.practice ? (
+            <p>All practice teams, events and assignments are fictional.</p>
+          ) : (
+            <p>
+              The FlyQuest example excludes the May 23 series. Vi is
+              hypothetical. Neither team picked Vi in those five games.
+            </p>
+          )}
         </Modal>
       )}
       {modal === "save" && r && (
@@ -917,7 +941,7 @@ export default function Home() {
                 onClick={async () => {
                   if (confirm("Delete this saved plan?")) {
                     try {
-                      setSaved(await plans(p.id));
+                      setSaved(await plans(c.practice, p.id));
                       if (current?.id === p.id) selectPlan(undefined);
                     } catch {
                       storageFail(storageError);
@@ -948,7 +972,8 @@ export default function Home() {
             {s.game ? "Game " + s.game : "All games"}
           </p>
           <p>
-            Before {s.cutoff} · GRID {c.revision.slice(0, 8)}
+            Before {s.cutoff} · {c.practice ? "Synthetic practice" : "GRID"}{" "}
+            {c.revision.slice(0, 8)}
           </p>
           <h2>{r.label}</h2>
           <p>

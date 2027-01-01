@@ -249,14 +249,14 @@ def build(root, output, workers=3):
 
 
 if __name__ == "__main__":
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument(
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
         "source",
         type=Path,
         nargs="?",
         default=os.getenv("STL_DATA_DIR", "../stl-hackathon-2026-grid-starter"),
     )
-    p.add_argument("--output", type=Path, default=DB)
-    p.add_argument("--workers", type=int, default=3)
-    args = p.parse_args()
+    parser.add_argument("--output", type=Path, default=DB)
+    parser.add_argument("--workers", type=int, default=3)
+    args = parser.parse_args()
     build(args.source, args.output, args.workers)

@@ -2,7 +2,23 @@
 
 A local League of Legends draft stress tester for the Cloud9 × JetBrains hackathon. Test an opposing pick against the final champion assignments of a particular player. Inspect the earlier locks that were excluded, try a ban and save the preparation decision on your device.
 
-## Run the app
+## Judge quick start · RC1
+
+This is a local application with a browser interface. The ZIP includes a prebuilt web client. No account, Node installation, match downloads or paid services are needed for practice. Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and use Python 3.12 or 3.13. Internet access is needed for first-time dependency installation. Extract the ZIP, enter the folder containing `launch.py` and run the following command.
+
+```sh
+uv run --frozen --no-dev python launch.py
+```
+
+Open [practice mode](http://127.0.0.1:3011). Check the **Practice mode** banner. In a source checkout run `make web` first. Stop with Ctrl+C. If the port is busy, append `--port 3021` and open the printed address. Use a fresh browser profile for each tester. Browser storage is specific to the host and port. Data remains local. If browser storage is blocked, use a normal local browser window and print a copy before closing.
+
+**Two-minute tour.** Harbor faced Anchor seven times in the synthetic fixture. Open the earlier exclusion to see why Cove does not count. Tide accounts for three of six later picks. Under **Fearless draft** lock Amber, click the occupied slot, create a branch and ban Tide. **Compare → Prepare brief** preserves the tradeoff. In **Load replay**, choose the newest Harbor series, G2 and **Fork from this game**. The first game's ten picks are locked for both teams.
+
+- [Usability protocol and answer keys](docs/USABILITY.md) · [Offline observer log](docs/SESSION-LOG.html). Open the HTML locally or visit [the observer page](http://127.0.0.1:3011/observer) while practice mode is running. The ZIP includes two fictional TSV worksheets for baseline tasks.
+- [Release review, methodology and submission copy](docs/RELEASE.md)
+- [MIT license](LICENSE) covers original project code and documentation. GRID, third-party libraries, trademarks, Riot assets and match data keep their own terms. The ZIP includes third-party notices. Do not redistribute the local data directory.
+
+## Optional licensed GRID mode
 
 Use Python 3.12 or 3.13, [uv](https://docs.astral.sh/uv/), Git, Node 22 or 24 and npm. The examples use Make from the repository root. The equivalent commands are in [Makefile](Makefile).
 
@@ -66,6 +82,8 @@ uv run --with playwright playwright install chromium
 uv run --with playwright python tests/browser_smoke.py
 uv run --with playwright python tests/board_browser.py
 uv run --with playwright python tests/pool_browser.py
+# Synthetic browser check runs against the practice server on 3011
+uv run --with playwright python tests/practice_browser.py
 ```
 
 The local integration tests require the pinned GRID database. Without that database the synthetic tests run and snapshot regressions are skipped. API documentation is available at [local /docs](http://127.0.0.1:3010/docs).

@@ -18,3 +18,17 @@ local/
 .pytest_cache/
 .ruff_cache/
 *.tsbuildinfo
+
+# Local IDE state, research notes, release artifacts and captures
+.idea/*
+!.idea/inspectionProfiles/
+!.idea/codeStyles/
+.idea/inspectionProfiles/*
+!.idea/inspectionProfiles/Release.xml
+.idea/codeStyles/*
+!.idea/codeStyles/Project.xml
+*.iml
+*.tsv
+*.webm
+*.mp4
+*.zip

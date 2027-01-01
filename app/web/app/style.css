@@ -1189,3 +1189,17 @@ textarea {
     font-size: 22pt;
   }
 }
+.practiceNote {
+  margin-top: 14px;
+  padding: 8px 13px;
+  border: 1px solid #645436;
+  border-radius: 8px;
+  color: #f7d996;
+  background: #27231c;
+  text-align: center;
+  font-weight: 600;
+  font-size: 12px;
+}
+.practiceNote + .heading {
+  margin-top: 18px;
+}

@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>War Room • Observer log</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #09111b;
+      color: #eef6ff;
+      font: 15px/1.45 system-ui;
+      margin: 24px auto;
+      width: min(900px, 95%);
+    }
+    h1 {
+      margin: 2px 0;
+      font-size: 30px;
+    }
+    h2 {
+      font-size: 18px;
+      margin: 0;
+    }
+    small,
+    p {
+      color: #afc0d1;
+    }
+    p {
+      margin: 6px 0 16px;
+    }
+    strong,
+    .teal {
+      color: #59e4d0;
+    }
+    section {
+      padding: 20px;
+      margin: 14px 0;
+      border-radius: 13px;
+      border: 1px solid #2a3c50;
+      background: #101c29;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .fields {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 14px;
+    }
+    button,
+    select,
+    input,
+    textarea {
+      padding: 10px;
+      border: 1px solid #395067;
+      border-radius: 7px;
+      font: inherit;
+      background: #0a1521;
+      color: inherit;
+    }
+    button {
+      cursor: pointer;
+      font-weight: 650;
+      padding-inline: 16px;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    button:not(:disabled):hover {
+      border-color: #54d7ff;
+    }
+    input:not([type="checkbox"]),
+    textarea,
+    select {
+      display: block;
+      width: 100%;
+      margin-top: 4px;
+    }
+    label {
+      color: #c5d2e0;
+      font-size: 14px;
+    }
+    .primary {
+      background: #56dbfe;
+      color: #091827;
+    }
+    output {
+      font: 600 38px/1.2 monospace;
+      margin-right: auto;
+    }
+    #summary {
+      margin: 10px 0;
+    }
+    #entries {
+      overflow-wrap: anywhere;
+      font-size: 14px;
+      line-height: 1.85;
+    }
+    #entries button {
+      padding: 2px 6px;
+      margin-right: 8px;
+    }
+    #split {
+      color: #62e3ee;
+      min-height: 20px;
+    }
+    #note {
+      font: 13px system-ui;
+      width: 100%;
+    }
+    input[type="checkbox"] {
+      accent-color: #5adfff;
+    }
+    #status {
+      color: #fed492;
+      margin-top: 8px;
+    }
+    button:focus-visible {
+      outline: 3px solid white;
+    }
+  </style>
+  <h1>War Room <span class="teal">/</span> Observer log</h1>
+  <p>
+    Use one tab per study. Keep this page off the shared screen. No network or
+    autosave. Export after each session and before closing. Use participant
+    codes only.
+  </p>
+  <section>
+    <div class="fields">
+      <label
+        >Participant<select id="who">
+          <option>P1</option>
+          <option>C1</option>
+          <option>P2</option>
+          <option>C2</option>
+          <option>P3</option>
+          <option>C3</option>
+          <option>Pilot</option>
+        </select></label
+      >
+      <label>Build<input id="build" value="RC1" maxlength="24" /></label>
+      <label
+        >Task<select id="task">
+          <option>Timed 1</option>
+          <option>Timed 2</option>
+          <option>Branches</option>
+          <option>Role task</option>
+          <option>Patch</option>
+        </select></label
+      >
+    </div>
+    <p id="assignment"></p>
+    <div class="row">
+      <output id="time">0.0 s</output
+      ><button class="primary" id="start">Start</button
+      ><button id="evidence" disabled>Evidence ready</button
+      ><button id="stop" disabled>Stop</button
+      ><button id="reset">Reset trial</button>
+    </div>
+    <div id="split"></div>
+  </section>
+  <section>
+    <div class="fields">
+      <label
+        >Evidence or task<select id="accuracy">
+          <option value="">Choose</option>
+          <option>Correct</option>
+          <option>Incorrect</option>
+          <option>Incomplete</option>
+        </select></label
+      >
+      <label
+        >Plan reopened<select id="plan">
+          <option value="">Choose</option>
+          <option>Pass</option>
+          <option>Fail</option>
+          <option>Incomplete</option>
+          <option>Not applicable</option>
+        </select></label
+      >
+      <label
+        >Ease (1–7)<select id="ease">
+          <option value="">Skipped</option>
+          <option>1</option>
+          <option>2</option>
+          <option>3</option>
+          <option>4</option>
+          <option>5</option>
+          <option>6</option>
+          <option>7</option>
+        </select></label
+      >
+    </div>
+    <p class="row">
+      <label><input type="checkbox" id="assisted" /> Assisted</label
+      ><label><input type="checkbox" id="miscount" /> Count error</label
+      ><label><input type="checkbox" id="critical" /> Critical error</label
+      ><label><input type="checkbox" id="technical" /> Technical failure</label>
+    </p>
+    <label
+      >Observed answer, mistakes, prompts and participant feedback<textarea
+        id="note"
+        rows="3"
+        placeholder="No names, contacts or private team information"
+      ></textarea>
+    </label>
+    <div class="row" style="margin-top: 12px">
+      <button class="primary" id="save" disabled>Log trial</button
+      ><small
+        >Automatic timeout at 180 s. Use Stop for a saved note or finished
+        task.</small
+      >
+    </div>
+    <div role="status" id="status"></div>
+  </section>
+  <section>
+    <div class="row">
+      <h2 style="margin-right: auto">Recorded trials</h2>
+      <button id="export" disabled>Export CSV</button>
+    </div>
+    <div id="summary"></div>
+    <div id="entries"></div>
+  </section>
+  <script>
+    const el = (id) => document.getElementById(id),
+      schedule = {
+        P1: ["App A", "Sheet B"],
+        C1: ["Sheet A", "App B"],
+        P2: ["Sheet B", "App A"],
+        C2: ["App B", "Sheet A"],
+        P3: ["App B", "Sheet A"],
+        C3: ["Sheet B", "App A"],
+        Pilot: ["App A", "Sheet B"],
+      };
+    let started,
+      split,
+      total,
+      timer,
+      dirty = false;
+    const rows = [],
+      timed = () => el("task").selectedIndex < 2,
+      method = () =>
+        timed() ? schedule[el("who").value][el("task").selectedIndex] : "App A";
+    const round = (n) => Math.round(n * 100) / 100;
+    function assignment() {
+      const role = el("who").value.startsWith("C")
+        ? "Coach"
+        : el("who").value === "Pilot"
+          ? "Pilot"
+          : "Player";
+      el("assignment").textContent =
+        role +
+        " · " +
+        method() +
+        " · " +
+        (method().endsWith("A")
+          ? "Harbor / Piper / Anchor"
+          : "Summit / Vale / Ember");
+      el("plan").value = timed() ? "" : "Not applicable";
+      el("plan").disabled = !timed();
+    }
+    el("who").onchange = el("task").onchange = assignment;
+    function setState(phase) {
+      for (const key of ["start", "who", "build", "task"])
+        el(key).disabled = phase !== "ready";
+      el("evidence").disabled =
+        !timed() || phase !== "running" || split != null;
+      el("stop").disabled = phase !== "running";
+      el("save").disabled = phase !== "done";
+    }
+    function clearTrial() {
+      clearInterval(timer);
+      started = split = total = null;
+      el("time").textContent = "0.0 s";
+      el("split").textContent = "";
+      for (const key of ["assisted", "critical", "technical", "miscount"])
+        el(key).checked = false;
+      for (const key of ["note", "accuracy", "plan", "ease", "status"]) {
+        if (key === "status") el(key).textContent = "";
+        else el(key).value = "";
+      }
+      assignment();
+      setState("ready");
+    }
+    function elapsed() {
+      return Math.min(180, (performance.now() - started) / 1000);
+    }
+    function finish() {
+      total = elapsed();
+      clearInterval(timer);
+      setState("done");
+      el("time").textContent = total.toFixed(1) + " s";
+      el("split").textContent =
+        (total === 180 ? "Timeout · " : "") +
+        (split != null
+          ? "Evidence " +
+            round(split) +
+            " s · Save " +
+            round(total - split) +
+            " s"
+          : timed()
+            ? "Evidence split missing"
+            : "Task ended");
+    }
+    el("start").onclick = () => {
+      started = performance.now();
+      setState("running");
+      timer = setInterval(() => {
+        let s = elapsed();
+        el("time").textContent = s.toFixed(1) + " s";
+        if (s >= 180) finish();
+      }, 80);
+    };
+    el("evidence").onclick = () => {
+      split = elapsed();
+      el("split").textContent = "Evidence " + round(split) + " s";
+      setState("running");
+    };
+    el("stop").onclick = finish;
+    el("reset").onclick = () => {
+      if (started == null || confirm("Discard this unsaved trial?"))
+        clearTrial();
+    };
+    function refresh() {
+      el("entries").replaceChildren();
+      el("export").disabled = !rows.length;
+      rows.forEach((r, i) => {
+        const div = document.createElement("div"),
+          del = document.createElement("button");
+        del.textContent = "Remove";
+        del.onclick = () => {
+          if (confirm("Remove this trial?")) {
+            rows.splice(i, 1);
+            dirty = true;
+            refresh();
+          }
+        };
+        div.append(
+          del,
+          [r.id, r.task, r.method, r.total_s + " s", r.outcome].join(" · "),
+        );
+        el("entries").append(div);
+      });
+      const apps = rows.filter(
+        (r) =>
+          r.id !== "Pilot" &&
+          r.task.startsWith("Timed") &&
+          r.method.startsWith("App"),
+      );
+      el("summary").textContent =
+        apps.filter((r) => r.outcome === "Under target").length +
+        " / " +
+        apps.length +
+        " app runs correct and unassisted under 120 s · excludes pilot";
+    }
+    el("save").onclick = () => {
+      const id = el("who").value,
+        task = el("task").value,
+        accuracy = el("accuracy").value,
+        plan = el("plan").value;
+      if (!accuracy || !plan || (timed() && plan === "Not applicable")) {
+        el("status").textContent = "Score the task and plan before logging.";
+        return;
+      }
+      if (rows.some((r) => r.id === id && r.task === task)) {
+        el("status").textContent =
+          "Trial already logged. Check participant and task.";
+        return;
+      }
+      const assisted = el("assisted").checked,
+        critical = el("critical").checked,
+        technical = el("technical").checked;
+      const correct =
+        accuracy === "Correct" &&
+        (!timed() || (split != null && plan === "Pass")) &&
+        !assisted &&
+        !critical &&
+        !technical &&
+        total < 180;
+      rows.push({
+        id,
+        build: el("build").value,
+        task,
+        method: method(),
+        evidence_s: split == null ? "" : round(split),
+        save_s: split == null ? "" : round(total - split),
+        total_s: round(total),
+        accuracy,
+        plan,
+        assisted,
+        miscount: el("miscount").checked,
+        critical,
+        technical,
+        timeout: total === 180,
+        ease: el("ease").value,
+        outcome: correct
+          ? timed()
+            ? total < 120
+              ? "Under target"
+              : "Over target"
+            : "Pass"
+          : "Review",
+        notes: el("note").value,
+      });
+      dirty = true;
+      refresh();
+      el("task").selectedIndex = (el("task").selectedIndex + 1) % 5;
+      clearTrial();
+    };
+    el("export").onclick = () => {
+      const quote = (x) => {
+        let s = String(x);
+        if (/^\s*[=+@-]/.test(s)) s = "'" + s;
+        return '"' + s.replaceAll('"', '""') + '"';
+      };
+      const csv = [Object.keys(rows[0]), ...rows.map((r) => Object.values(r))]
+        .map((row) => row.map(quote).join(","))
+        .join("\r\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob([csv], { type: "text/csv;charset=utf-8" }),
+      );
+      a.download = "war-room-trials.csv";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      dirty = false;
+    };
+    window.onbeforeunload = (e) => {
+      if (dirty || started != null) {
+        e.preventDefault();
+        e.returnValue = true;
+      }
+    };
+    clearTrial();
+    refresh();
+  </script>
+</html>

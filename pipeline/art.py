@@ -23,16 +23,16 @@ def cache(splash):
         champions = json.load(f)["data"]
 
     def download(item):
-        name, url = item
-        if not (ART / name).is_file():
+        filename, url = item
+        if not (ART / filename).is_file():
             try:
-                with urlopen(BASE + url, timeout=20) as f:
-                    data = f.read()
+                with urlopen(BASE + url, timeout=20) as response:
+                    data = response.read()
                 if not data.startswith((b"\x89PNG", b"\xff\xd8")):
                     raise ValueError("Invalid image")
-                (ART / name).write_bytes(data)
+                (ART / filename).write_bytes(data)
             except (URLError, TimeoutError, ValueError) as error:
-                print(name, error)
+                print(filename, error)
 
     tasks = []
     for cid, champ in champions.items():

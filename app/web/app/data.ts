@@ -1,5 +1,6 @@
 export type Item = { id: string; name: string };
 export type Catalog = {
+  practice: boolean;
   revision: string;
   teams: Item[];
   players: (Item & { team: string })[];
@@ -81,14 +82,18 @@ export type Plan = {
 };
 export const PRESET = "2026-05-23T20:00:00Z";
 export function preset(c: Catalog): Scope {
-  const team = c.teams.find((x) => x.id === "340")?.id || c.teams[0].id;
+  const team =
+    c.teams.find((x) => x.id === (c.practice ? "harbor" : "340"))?.id ||
+    c.teams[0].id;
   const roster = c.players.filter((x) => x.team === team);
   return {
     team,
     player: roster.find((p) => p.id === "23645")?.id || roster[0].id,
-    trigger: c.champions.find((x) => x.name === "Vi")?.id || c.champions[0].id,
+    trigger:
+      c.champions.find((x) => x.name === (c.practice ? "Anchor" : "Vi"))?.id ||
+      c.champions[0].id,
     cutoff: PRESET,
-    excluded_series: "2953533",
+    excluded_series: c.practice ? null : "2953533",
     patch: null,
     game: null,
     side: null,
@@ -131,17 +136,20 @@ export async function api<T>(
   }
   return r.json();
 }
-function db(): Promise<IDBDatabase> {
+function db(practice: boolean): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const r = indexedDB.open("warroom", 1);
+    const r = indexedDB.open(practice ? "warroom-practice" : "warroom", 1);
     r.onupgradeneeded = () =>
       r.result.createObjectStore("plans", { keyPath: "id" });
     r.onsuccess = () => resolve(r.result);
     r.onerror = () => reject(r.error);
   });
 }
-export async function plans(change?: Plan | string): Promise<Plan[]> {
-  const d = await db();
+export async function plans(
+  practice: boolean,
+  change?: Plan | string,
+): Promise<Plan[]> {
+  const d = await db(practice);
   try {
     return await new Promise<Plan[]>((resolve, reject) => {
       const tx = d.transaction("plans", change ? "readwrite" : "readonly");

@@ -70,9 +70,10 @@ function ReplayList({
   return (
     <>
       <p>
-        Complete Cloud9 vs {team} series before {date(scope.cutoff, true)}{" "}
-        (UTC), excluding the target series. Player, patch, side and game filters
-        apply only to the Stress Tester.
+        Complete {scope.revision.startsWith("practice-") ? "Studio" : "Cloud9"}{" "}
+        vs {team} series before {date(scope.cutoff, true)} (UTC), excluding the
+        target series. Player, patch, side and game filters apply only to the
+        Stress Tester.
       </p>
       {!examples ? (
         <p>{error || "Reviewing series…"}</p>
@@ -123,8 +124,13 @@ export function DraftWorkspace({
   const names = Object.fromEntries(
     catalog.champions.map((x) => [x.id, x.name]),
   );
+  const sourceLabel = catalog.practice ? "Practice" : "GRID";
   const teams = {
-    home: scope.team === "47351" ? "Practice team" : "C9",
+    home: catalog.practice
+      ? "Studio"
+      : scope.team === "47351"
+        ? "Practice team"
+        : "C9",
     away: team,
   };
   if (!open)
@@ -392,7 +398,7 @@ export function DraftWorkspace({
           <button
             className="secondary"
             disabled={busy}
-            onClick={() => show("Load GRID replay")}
+            onClick={() => show("Load " + sourceLabel + " replay")}
           >
             <History size={15} />
             Load replay
@@ -557,8 +563,8 @@ export function DraftWorkspace({
           </section>
           {branch.source && (
             <p className="draftHint">
-              GRID replay · Series {branch.source} · Select any action to fork
-              before it.
+              {sourceLabel} replay · Series {branch.source} · Select any action
+              to fork before it.
             </p>
           )}
           <section className="panel championPanel">
@@ -760,7 +766,7 @@ export function DraftWorkspace({
           {team}
         </span>
         <span>
-          GRID · {catalog.champions.length} observed champions · Before{" "}
+          {sourceLabel} · {catalog.champions.length} observed champions · Before{" "}
           {scope.cutoff.slice(0, 16).replace("T", " ")} UTC
         </span>
       </div>
@@ -790,7 +796,7 @@ export function DraftWorkspace({
               active={review}
             />
           )}
-          {modal === "Load GRID replay" && (
+          {modal === "Load " + sourceLabel + " replay" && (
             <ReplayList
               scope={scope}
               team={team}
@@ -801,7 +807,9 @@ export function DraftWorkspace({
                   existing >= 0
                     ? await activate({ ...book, current: existing }, 0)
                     : await add({
-                        name: uniqueName("GRID · " + date(ex.date, true)),
+                        name: uniqueName(
+                          sourceLabel + " · " + date(ex.date, true),
+                        ),
                         series: ex.series,
                         source: ex.id,
                       })
