@@ -1,0 +1,58 @@
+# C9 War Room
+
+A local League of Legends draft stress tester for the Cloud9 × JetBrains hackathon. Test an opposing pick against the final champion assignments of a particular player. Inspect the earlier locks that were excluded, try a ban and save the preparation decision on your device.
+
+## Run the app
+
+Use Python 3.12 or 3.13, [uv](https://docs.astral.sh/uv/), Git, Node 22 or 24 and npm. The examples use Make from the repository root. The equivalent commands are in [Makefile](Makefile).
+
+Eligible participants need their own [official GRID starter checkout](https://github.com/cloud9esports/stl-hackathon-2026-grid-starter). Review its [license](https://github.com/cloud9esports/stl-hackathon-2026-grid-starter/blob/main/LICENSE.md). Keep that checkout **outside this repository**. If you already have it, skip the clone and pass its root to setup.
+
+```sh
+git clone --filter=blob:none --sparse https://github.com/cloud9esports/stl-hackathon-2026-grid-starter.git ../stl-hackathon-2026-grid-starter
+git -C ../stl-hackathon-2026-grid-starter sparse-checkout set lol meta
+git -C ../stl-hackathon-2026-grid-starter checkout af2355877299e99b27e247951415e6fb5a40fc82
+make setup
+make art
+make run
+```
+
+For another dataset location, use `make setup STL_DATA_DIR=/path/to/starter`. The optional `make art` command downloads Riot Data Dragon portraits and splash art to the ignored local cache. Skip it to use text and initials. The art pack is independent of the selected historical patch and may lack a few champions.
+
+Open [the local app](http://127.0.0.1:3010) on the machine running the service. Reuse `make run` after setup. The Next.js client is statically built and served by FastAPI. Rebuild with `make web` after editing the UI. Stop the server before replacing the database. Use `make data` with the same source path to refresh the index.
+
+## Try the FlyQuest example
+
+1. Start with the preset for FlyQuest, Gryffinn and an opposing Vi selection. The cutoff is May 23, 2026 at 20:00 UTC. The target series and later games are excluded.
+2. Check how 33 player games narrow to six opposing Vi picks and five later champion locks. Expand the excluded earlier lock to see why Trundle stays out of the denominator. Open a match to check all 20 draft actions.
+3. Compare the last three immediate locks with the full sample. Test a Shen ban. Its two historical appearances stay visible even when marked unavailable. A proposed ban changes the planning scenario only.
+4. Filter to patch 16.10. One eligible example remains. Reset the example to clear filters. Save the scenario, owner and rehearsal note. Reload and use **Saved plans** to reopen it. The print dialog hides owner and notes unless explicitly included.
+
+This is a retrospective exercise. Neither team picked Vi in the held-out series. The data supports a question to discuss before drafting. It cannot establish intent, causal counter strength or a win probability.
+
+## How the index works
+
+- [Ingestion](pipeline/build.py) reads the starter CSV index and streams compact JSONL through Zstandard. It retains the last full game state per feed session, reconciles player assignments by ID, validates order and replaces the local database only after checks pass.
+- On the pinned snapshot, 1,741 game rows yield 1,697 valid finished games. Excluding 13 short drafts and two order exceptions leaves 1,682 standard drafts. Each produces 50 directed opposing pick pairs, including earlier locks, for 84,100 rows.
+- [The API](app/api/main.py) scopes by team, player and end time with optional patch, game and side filters. A reply means the champion ultimately assigned to that player was selected later. Immediate means exactly one action later. The app suppresses recent sequences below three examples and flags samples under ten.
+- The champion catalog covers observed draft actions. Map side and first pick are separate. Role fields in this dataset are empty. Final assignments can include swaps.
+- [Browser plans](app/web/app/data.ts) use IndexedDB on the current browser origin. Saving stores the scope and notes, then reopening queries the local snapshot again. Keep the same host and port. Clearing site storage removes plans. Unsaved edits are lost on reset or navigation.
+
+## Verification
+
+```sh
+make test
+# Optional browser checks, with the local server running
+uv run --with playwright playwright install chromium
+uv run --with playwright python tests/browser_smoke.py
+```
+
+The local integration test requires the pinned GRID database. Without that database the synthetic tests run and the FlyQuest regression is skipped. API documentation is available at [local /docs](http://127.0.0.1:3010/docs).
+
+## Scope and handling
+
+This first milestone supports one hypothetical ban. Multi-game Fearless edits, full plan branching and coach usability testing remain in [GitHub Issues](https://github.com/shahmirerror/c9-war-room/issues).
+
+Keep the service on loopback. It is an unauthenticated desktop companion. Do not deploy the data API publicly, commit feeds, upload caches or publish reconstructable match extracts. Use data only during the authorized hackathon period and in line with the license. No cloud account or paid AI API is needed to use the app.
+
+Independent hackathon project. League of Legends and game art belong to Riot Games. This project is not endorsed by Riot Games or Cloud9.

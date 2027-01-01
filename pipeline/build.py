@@ -210,6 +210,7 @@ def build(root, output, workers=3):
     with tempfile.TemporaryDirectory(dir=output.parent) as temp:
         path = Path(temp) / "build.duckdb"
         with duckdb.connect(str(path)) as db:
+            db.execute("SET TimeZone='UTC'")
             db.execute("BEGIN")
             db.execute(SCHEMA)
             db.execute(
